@@ -2,7 +2,6 @@
 #include<PumpController.h>
 #include<freertos/FreeRTOS.h>
 #include<freertos/task.h>
-
 class WaterDispenser
 {
 private:
@@ -11,28 +10,36 @@ private:
     volatile unsigned long startTime;
     volatile unsigned long duration;
     int pumpPin;
-    PumpController *pump;
+    PumpController pump;
+    volatile float flowed=0.0;
 public:
     WaterDispenser(float,int);
     void dispense(int);
     void init();
     void update();
+    bool Running();
+    float dispensed();
     static void task(void * param);
     ~WaterDispenser();
 };
 
 
+float WaterDispenser::dispensed(){
+    return this->flowed;
+}
+bool WaterDispenser::Running(){
+    return this->isRunning;
+}
 
-
-WaterDispenser::WaterDispenser(float flowRate,int pin)
+WaterDispenser::WaterDispenser(float flowRate,int pin):pump(pin)
 {
     this->pumpPin=pin;
     this->flowRate=flowRate;
-    pump=new PumpController(pin);
 }
 
 WaterDispenser::~WaterDispenser()
 {
+
 }
 
 void WaterDispenser::dispense(int ml){
@@ -41,11 +48,12 @@ void WaterDispenser::dispense(int ml){
     }
     this->duration = ml * flowRate;
     this->startTime = millis();
-
-    pump->on();
+    pump.on();
     this->isRunning = true;
+    //show flowed water using display.show(amount,"ml")
 }
 void WaterDispenser::init(){
+    // display.show(0,"ml");
     xTaskCreatePinnedToCore(
         this->task,
         "water_task",
@@ -59,10 +67,18 @@ void WaterDispenser::init(){
 void WaterDispenser::update(){
     if(isRunning)
     {
-        if(millis() - startTime >= duration)
+        unsigned long elapsed=millis()-startTime;
+        if(elapsed>= duration)
         {
-            pump->off();
+            pump.off();
             isRunning = false;
+            this->flowed=0;
+            // display.show(0,"ml");
+        }
+        else
+        {
+            this->flowed=elapsed/flowRate;
+            // display.show(flowed,"ml");
         }
     }
     
@@ -72,7 +88,7 @@ void WaterDispenser::task(void * param){
     while(true)
     {
         self->update();
-        vTaskDelay(10 / portTICK_PERIOD_MS);
+        vTaskDelay(pdMS_TO_TICKS(50));
         delay(1);
     }
 }
