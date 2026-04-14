@@ -20,8 +20,22 @@ public:
     void setAlexa(bool);
     ~OledDisplay();
     void show(float,const char *);
+    void message(const char *line1, const char *line2="");
 };
 
+void OledDisplay::message(const char *line1, const char *line2){
+    u8g2.clearBuffer();
+
+    u8g2.setFont(u8g2_font_profont15_tr);
+
+    u8g2.drawStr(0,20,line1);
+
+    if(strlen(line2) > 0){
+        u8g2.drawStr(0,40,line2);
+    }
+
+    u8g2.sendBuffer();
+}
 OledDisplay::OledDisplay():u8g2(U8G2_R0, U8X8_PIN_NONE)
 {
 }

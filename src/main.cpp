@@ -11,6 +11,10 @@ OledDisplay display;
 WebServer server(80);
 SinricProSwitch &device = SinricPro["67befdd1c8ff9665569cc54f"];
 bool local_running=false;
+void onDispenseComplete(){
+    device.sendPowerStateEvent(false,"completed dispense");
+    Serial.println("Dispensing Complete");
+}
 void handlecheck(){
     server.send(200,"text/html","connected");
 }
@@ -37,7 +41,7 @@ void handleDispense(){
 bool handlePowerState(const String &deviceId, bool &state){
     if(state){
         disp.dispense(250);
-        device.sendPowerStateEvent(true,"turend on");
+        device.sendPowerStateEvent(true,"turned on");
     }
     return true;
 }
@@ -61,6 +65,7 @@ void setup()
     device.onPowerState(handlePowerState);
     display.begin();
     display.show(0, "ml");
+    disp.setOnComplete(onDispenseComplete);
     disp.init();
     SinricPro.onConnected([](){
         Serial.println("connected to sinric pro");
@@ -90,9 +95,6 @@ void loop()
     server.handleClient();
     if (disp.Running())
     {
-        if(!local_running){
-            
-        }
         float amount = disp.dispensed();
 
         if (amount >= 1000.0)
@@ -106,9 +108,7 @@ void loop()
     }
     else
     {
-        if(local_running){
-            device.sendPowerStateEvent(false,"complted task");
-        }
+        
         display.show(0, "ml");
         
     }
@@ -125,5 +125,4 @@ void loop()
             disp.dispense(ml);
         }
     }
-    local_running=disp.Running();
 }
