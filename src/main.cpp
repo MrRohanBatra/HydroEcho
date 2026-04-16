@@ -5,6 +5,7 @@
 #include <OledDisplay.h>
 #include <WebServer.h>
 #include<SinricPro.h>
+#include<ESPmDNS.h>
 #include<SinricProSwitch.h>
 WaterDispenser disp(flowRate, pumpPin);
 OledDisplay display;
@@ -57,9 +58,13 @@ void setup()
     Serial.println();
     if (WiFi.isConnected())
     {
+        if(!MDNS.begin("esp32")){
+            Serial.println("Error setting up MDNS!");
+        }
         display.setWifi(true);
         Serial.print("IP: ");
         Serial.println(WiFi.localIP());
+
     }
     SinricPro.begin("964a1c01-01b6-4ecf-b76d-bbcc243efb7a", "41f135cb-1954-497c-90dc-d49356b7b239-0ea77ef7-0bfa-4567-abe5-39a5df6de03c");
     device.onPowerState(handlePowerState);
